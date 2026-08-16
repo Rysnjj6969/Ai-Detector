@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ace Text Analyzer</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --card: #121a2f;
+    --card2: #18233f;
+    --text: #eef3ff;
+    --muted: #9eabc8;
+    --accent: #7c5cff;
+    --accent2: #23d5ab;
+    --danger: #ff6b81;
+    --border: rgba(255,255,255,.09);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    color: var(--text);
+    background:
+      radial-gradient(circle at 20% 10%, rgba(124,92,255,.22), transparent 30%),
+      radial-gradient(circle at 90% 20%, rgba(35,213,171,.14), transparent 25%),
+      var(--bg);
+  }
+  .wrap { width: min(1050px, 92vw); margin: 0 auto; padding: 42px 0 60px; }
+  .hero { margin-bottom: 22px; }
+  .badge {
+    display: inline-flex; padding: 7px 11px; border: 1px solid var(--border);
+    background: rgba(255,255,255,.04); border-radius: 999px; color: #d9dfff;
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+  }
+  h1 { font-size: clamp(36px, 6vw, 64px); margin: 13px 0 8px; line-height: 1; }
+  .hero p { margin: 0; color: var(--muted); max-width: 760px; font-size: 16px; line-height: 1.6; }
+  .grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 18px; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.02));
+    border: 1px solid var(--border); border-radius: 22px; padding: 20px;
+    box-shadow: 0 16px 50px rgba(0,0,0,.2);
+    backdrop-filter: blur(10px);
+  }
+  label { display:block; font-weight: 700; margin-bottom: 10px; }
+  textarea {
+    width: 100%; min-height: 330px; resize: vertical; border-radius: 16px;
+    border: 1px solid var(--border); background: #0b1326; color: var(--text);
+    padding: 16px; font: inherit; line-height: 1.55; outline: none;
+  }
+  textarea:focus { border-color: rgba(124,92,255,.75); box-shadow: 0 0 0 3px rgba(124,92,255,.12); }
+  .row { display:flex; gap:10px; margin-top: 12px; flex-wrap: wrap; }
+  button {
+    border: 0; border-radius: 12px; padding: 12px 17px; font-weight: 800; cursor: pointer;
+    color: white; background: linear-gradient(135deg, var(--accent), #5b8cff);
+  }
+  button.secondary { background: #22304f; color: #dfe7ff; }
+  button:hover { transform: translateY(-1px); }
+  .scorebox { display:grid; place-items:center; min-height: 260px; }
+  .score {
+    width: 190px; height: 190px; border-radius: 50%; display:grid; place-items:center;
+    background: conic-gradient(var(--accent) calc(var(--score) * 1%), #25304c 0);
+    position: relative;
+  }
+  .score::before { content:""; width: 145px; height:145px; position:absolute; border-radius:50%; background:var(--card); }
+  .score span { position: relative; font-size: 40px; font-weight: 900; }
+  .sub { color: var(--muted); text-align:center; margin-top: 12px; font-size: 13px; }
+  .signals { margin-top: 14px; display:grid; gap:10px; }
+  .signal { padding: 12px 13px; border-radius: 14px; background: var(--card2); border: 1px solid var(--border); }
+  .signal b { display:block; margin-bottom: 3px; }
+  .signal small { color: var(--muted); line-height: 1.45; }
+  .stats { display:grid; grid-template-columns: repeat(2,1fr); gap: 10px; margin-top: 14px; }
+  .stat { background: var(--card2); border: 1px solid var(--border); border-radius:14px; padding:12px; }
+  .stat strong { display:block; font-size: 22px; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .notice {
+    margin-top: 16px; padding: 13px 14px; border-radius: 14px;
+    background: rgba(255,193,7,.08); border: 1px solid rgba(255,193,7,.24);
+    color: #f6e5a0; font-size: 13px; line-height: 1.5;
+  }
+  .footer { text-align:center; color: #7f8bab; font-size: 12px; margin-top: 18px; }
+  @media (max-width: 850px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <span class="badge">Ace Text Analyzer</span>
+    <h1>Does this writing look AI-like?</h1>
+    <p>Paste text below and get a local, explainable estimate based on writing patterns. Nothing is uploaded anywhere.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <label for="text">Your text</label>
+      <textarea id="text" placeholder="Paste a paragraph, essay, poem, or speech here..."></textarea>
+      <div class="row">
+        <button id="analyze">Analyze text</button>
+        <button class="secondary" id="example">Load example</button>
+        <button class="secondary" id="clear">Clear</button>
+      </div>
+      <div class="notice">
+        This is a learning/demo tool, not proof of authorship. Real AI detectors can be inaccurate and may flag human writing.
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="scorebox">
+        <div>
+          <div id="scoreRing" class="score" style="--score:0"><span id="score">0%</span></div>
+          <div id="label" class="sub">No analysis yet</div>
+        </div>
+      </div>
+      <div id="signals" class="signals"></div>
+      <div class="stats">
+        <div class="stat"><strong id="words">0</strong><span>Words</span></div>
+        <div class="stat"><strong id="sentences">0</strong><span>Sentences</span></div>
+        <div class="stat"><strong id="avg">0</strong><span>Avg. words/sentence</span></div>
+        <div class="stat"><strong id="unique">0%</strong><span>Unique-word ratio</span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer">Runs entirely in your browser • No server required</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function tokenize(text) {
+  return text.toLowerCase().match(/[a-zA-Z0-9']+/g) || [];
+}
+
+function sentences(text) {
+  return text.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+}
+
+function analyzeText(text) {
+  const words = tokenize(text);
+  const sents = sentences(text);
+  const wc = words.length;
+  const unique = new Set(words).size;
+  const avg = sents.length ? wc / sents.length : 0;
+
+  // Heuristic signals, intentionally simple and explainable.
+  const repeats = words.length > 1
+    ? words.length - new Set(words).size
+    : 0;
+
+  const punctuationVariety = new Set((text.match(/[,:;!?—-]/g) || [])).size;
+  const sentenceLengths = sents.map(s => tokenize(s).length);
+  let lengthVariance = 0;
+  if (sentenceLengths.length > 1) {
+    const mean = sentenceLengths.reduce((a,b)=>a+b,0)/sentenceLengths.length;
+    lengthVariance = sentenceLengths.reduce((a,b)=>a+(b-mean)**2,0)/sentenceLengths.length;
+  }
+
+  const transitionWords = (text.match(/\b(however|therefore|moreover|furthermore|in conclusion|additionally|thus|overall|ultimately)\b/gi) || []).length;
+  const contractions = (text.match(/\b\w+'\w+\b/g) || []).length;
+  const firstPerson = (text.match(/\b(i|i'm|i've|i'll|my|me|we|our|us)\b/gi) || []).length;
+
+  // These are NOT trained probabilities. They simply combine observable style signals.
+  let score = 50;
+  if (wc < 60) score -= 10;
+  if (wc > 250) score += 5;
+  if (unique / Math.max(wc,1) > 0.72) score += 7;
+  if (repeats / Math.max(wc,1) < 0.22) score += 5;
+  if (avg >= 14 && avg <= 24) score += 6;
+  if (lengthVariance > 45) score -= 8;
+  if (punctuationVariety >= 3) score -= 4;
+  if (transitionWords >= 3) score += 6;
+  if (contractions >= 2) score -= 3;
+  if (firstPerson >= 2) score -= 4;
+
+  score = Math.max(5, Math.min(95, Math.round(score)));
+
+  const signals = [];
+  if (unique / Math.max(wc,1) > .72) signals.push(["High vocabulary variation", "A larger share of unique words can make writing look more deliberately composed."]);
+  if (avg >= 14 && avg <= 24) signals.push(["Moderate, consistent sentence length", "The analyzer found relatively even sentence lengths."]);
+  if (lengthVariance > 45) signals.push(["Sentence-length variation", "Some sentences are much shorter or longer than others."]);
+  if (transitionWords >= 3) signals.push(["Formal transition words", "Words such as “however” or “therefore” appear several times."]);
+  if (contractions >= 2) signals.push(["Conversational wording", "Contractions are present, which can make prose feel more conversational."]);
+  if (firstPerson >= 2) signals.push(["Personal voice", "First-person words suggest a more personal style."]);
+  if (!signals.length) signals.push(["Not enough strong signals", "The text is short or does not strongly match any of the simple patterns this demo checks."]);
+
+  let label = score >= 70 ? "More AI-like patterns" : score >= 45 ? "Mixed writing signals" : "More human-like patterns";
+  return { score, label, wc, sents: sents.length, avg, uniqueRatio: unique / Math.max(wc,1), signals };
+}
+
+function render(result) {
+  $("score").textContent = result.score + "%";
+  $("scoreRing").style.setProperty("--score", result.score);
+  $("label").textContent = result.label;
+  $("words").textContent = result.wc;
+  $("sentences").textContent = result.sents;
+  $("avg").textContent = result.avg.toFixed(1);
+  $("unique").textContent = Math.round(result.uniqueRatio * 100) + "%";
+
+  $("signals").innerHTML = result.signals.map(([title, desc]) =>
+    `<div class="signal"><b>${escapeHtml(title)}</b><small>${escapeHtml(desc)}</small></div>`
+  ).join("");
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+
+$("analyze").addEventListener("click", () => {
+  const text = $("text").value.trim();
+  if (!text) return;
+  render(analyzeText(text));
+});
+
+$("clear").addEventListener("click", () => {
+  $("text").value = "";
+  render({score:0,label:"No analysis yet",wc:0,sents:0,avg:0,uniqueRatio:0,signals:[]});
+  $("signals").innerHTML = "";
+});
+
+$("example").addEventListener("click", () => {
+  $("text").value = `I used to think being different was a bad thing. At school, people sometimes made fun of me because I was not good at football and some other sports. They also joked about my skin. For a while, I wondered if I should try to change myself so I could fit in. Now I think being different is just part of who I am. I am still learning, still practicing, and still figuring out what I am good at. I do not need to be the best at everything to be proud of myself.`;
+  render(analyzeText($("text").value));
+});
+</script>
+</body>
+</html>
